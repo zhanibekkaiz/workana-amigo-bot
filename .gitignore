@@ -1,0 +1,21 @@
+# Скрываем файлы с ключами и конфигами
+.env
+*.pyc
+__pycache__/
+
+# Скрываем данные клиентов (лиды), которые упадут в CSV
+leads_captured.csv
+
+# Если в папке есть файлы с паролями, добавь их имена сюда
+config.json
+# Скрываем базы данных и списки лидов
+master_leads_enriched.csv
+leads_ready_for_crm.csv
+leads_captured.csv
+*.db
+scout.log
+
+# Скрываем системные файлы
+__pycache__/
+.env
+.streamlit/

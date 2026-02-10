@@ -1,0 +1,26 @@
+{
+    "IT & Programming": {
+        "count": 270,
+        "val": "USD 118,280",
+        "raw_val": 118280,
+        "avg_bids": 16,
+        "hot_msg_pt": "Nos últimos dias: 270 projetos (aprox. USD 118,280)",
+        "hot_msg_es": "En los últimos días: 270 proyectos (aprox. USD 118,280)"
+    },
+    "Design & Multimedia": {
+        "count": 216,
+        "val": "USD 58,890",
+        "raw_val": 58890,
+        "avg_bids": 9,
+        "hot_msg_pt": "Nos últimos dias: 216 projetos (aprox. USD 58,890)",
+        "hot_msg_es": "En los últimos días: 216 proyectos (aprox. USD 58,890)"
+    },
+    "Marketing & Sales": {
+        "count": 93,
+        "val": "USD 49,535",
+        "raw_val": 49535,
+        "avg_bids": 8,
+        "hot_msg_pt": "Nos últimos dias: 93 projetos (aprox. USD 49,535)",
+        "hot_msg_es": "En los últimos días: 93 proyectos (aprox. USD 49,535)"
+    }
+}
