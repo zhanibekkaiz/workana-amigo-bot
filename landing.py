@@ -2,7 +2,9 @@ import streamlit as st
 import pandas as pd
 import json
 import os
+import requests
 from datetime import datetime
+from streamlit_gsheets import GSheetsConnection
 
 # --- НАСТРОЙКА СТРАНИЦЫ ---
 st.set_page_config(
@@ -11,7 +13,35 @@ st.set_page_config(
     layout="centered"
 )
 
-# --- СЛОВАРЬ ПЕРЕВОДОВ ---
+# --- НОВЫЕ ФУНКЦИИ (TELEGRAM & GSHEETS) ---
+
+def notify_telegram(lead_data):
+    """Отправка мгновенного уведомления тебе в Telegram"""
+    try:
+        token = st.secrets["TELEGRAM_BOT_TOKEN"]
+        chat_id = st.secrets["TELEGRAM_CHAT_ID"]
+        
+        msg = f"""
+🎯 **AMIGO BOT: NEW LEAD!**
+---
+📧 **Email:** {lead_data['Email']}
+📱 **WhatsApp:** {lead_data['WhatsApp']}
+🔗 **Workana:** {lead_data['Workana_Link']}
+🌍 **Lang:** {lead_data['Language']}
+💬 **Channel:** {lead_data['Channel']}
+        """
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        requests.post(url, json={"chat_id": chat_id, "text": msg, "parse_mode": "Markdown"}, timeout=5)
+    except:
+        pass # Не ломаем сайт, если телеграм не ответил
+
+# Инициализация подключения к Google Sheets
+try:
+    conn = st.connection("gsheets", type=GSheetsConnection)
+except:
+    conn = None
+
+# --- СЛОВАРЬ ПЕРЕВОДОВ (БЕЗ ИЗМЕНЕНИЙ) ---
 LANGS = {
     "Português": {
         "hero_title": "Pare de perder dinheiro no Workana. A corrida do ouro está acontecendo sem você.",
@@ -66,7 +96,7 @@ LANGS = {
         "f1_sub": "La IA de Amigo lee la descripción como un humano. Filtra malos clientes y se enfoca en tu talento real.",
         "f2_h": "⚡ Notificaciones en Tiempo Real",
         "f2_sub": "Alertas instantáneas vía Telegram/Email. Aprueba la propuesta desde tu móvil en segundos.",
-        "f3_h": "✍️ Generador de Cover Letter",
+        "f3_h": "✍️ Gerador de Cover Letter",
         "f3_sub": "Propuestas hiper-personalizadas basadas en tu portafolio y la necesidad del cliente.",
         "f4_h": "📊 Análisis Avanzado",
         "f4_sub": "Sigue tus tasas de éxito y gestiona múltiples cuentas en un solo panel.",
@@ -117,7 +147,7 @@ LANGS = {
     }
 }
 
-# --- СТИЛИЗАЦИЯ ---
+# --- СТИЛИЗАЦИЯ (БЕЗ ИЗМЕНЕНИЙ) ---
 st.markdown("""
     <style>
     .main { background-color: #0e1117; }
@@ -145,7 +175,7 @@ st.markdown("""
     </style>
     """, unsafe_allow_html=True)
 
-# --- ЗАГРУЗКА ДАННЫХ ---
+# --- ЗАГРУЗКА ДАННЫХ (БЕЗ ИЗМЕНЕНИЙ) ---
 def load_data():
     stats, raw_jobs = {}, pd.DataFrame()
     if os.path.exists("market_stats.json"):
@@ -176,7 +206,6 @@ if stats:
     """, unsafe_allow_html=True)
 
 st.markdown(f"<span class='social-badge'>{text['social_proof'].format(n=132)}</span>", unsafe_allow_html=True)
-
 st.divider()
 
 # --- LIVE PULSE ---
@@ -189,7 +218,6 @@ if not raw_jobs.empty:
                 <div class="job-meta">💰 {job['Budget_Text']} | ⚔️ {job['Bids']} | 🏷️ {job['Niche']}</div>
             </div>
         """, unsafe_allow_html=True)
-
 st.divider()
 
 # --- 2. PROBLEM ---
@@ -204,13 +232,11 @@ with c2:
 with c3:
     st.write(text['p3'])
     st.caption(text['p3_sub'])
-
 st.divider()
 
 # --- 3. SOLUTION & FEATURES ---
 st.markdown(f"## {text['solution_h']}")
 st.markdown(f"<p style='text-align: center;'>{text['solution_sub']}</p>", unsafe_allow_html=True)
-
 f_col1, f_col2 = st.columns(2)
 with f_col1:
     st.markdown(f"### {text['f1_h']}")
@@ -222,7 +248,6 @@ with f_col2:
     st.write(text['f3_sub'])
     st.markdown(f"### {text['f4_h']}")
     st.write(text['f4_sub'])
-
 st.divider()
 
 # --- 4. MARKET REALITY ---
@@ -232,14 +257,12 @@ if stats:
     m1.metric("💻 IT", stats['IT & Programming']['val'], f"{stats['IT & Programming']['count']} Proj")
     m2.metric("🎨 Design", stats['Design & Multimedia']['val'], f"{stats['Design & Multimedia']['count']} Proj")
     m3.metric("📈 Sales", stats['Marketing & Sales']['val'], f"{stats['Marketing & Sales']['count']} Proj")
-
 st.divider()
 
-# --- 5. THE OFFER (CAPTURING LEADS) ---
+# --- 5. THE OFFER (ОБНОВЛЕННАЯ ФОРМА) ---
 st.markdown(f"## {text['offer_h']}")
 st.markdown(f"<p style='text-align: center;'>{text['offer_sub']}</p>", unsafe_allow_html=True)
 
-# РАБОЧАЯ ФОРМА
 with st.form("main_lead_form", clear_on_submit=True):
     u_email = st.text_input(text['form_email'])
     u_whatsapp = st.text_input(text['form_wa'])
@@ -255,7 +278,6 @@ with st.form("main_lead_form", clear_on_submit=True):
     
     if submit_btn:
         if u_email and u_workana:
-            # Сохраняем лида в CSV
             lead_row = {
                 "Date": datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "Email": u_email,
@@ -265,13 +287,28 @@ with st.form("main_lead_form", clear_on_submit=True):
                 "Language": sel_lang
             }
             
+            # --- СОХРАНЕНИЕ ---
+            # 1. Локальный бэкап
             file_path = "leads_captured.csv"
-            df_new = pd.DataFrame([lead_row])
+            pd.DataFrame([lead_row]).to_csv(file_path, mode='a', index=False, header=not os.path.exists(file_path), encoding='utf-8-sig')
             
-            # Дописываем в файл (append)
-            df_new.to_csv(file_path, mode='a', index=False, header=not os.path.exists(file_path), encoding='utf-8-sig')
+            # 2. В Google Sheets
+            try:
+                if conn:
+                    # Читаем старые данные
+                    sheet_url = st.secrets["GSHEETS_URL"]
+                    existing_df = conn.read(spreadsheet=sheet_url)
+                    # Добавляем новые
+                    updated_df = pd.concat([existing_df, pd.DataFrame([lead_row])], ignore_index=True)
+                    # Обновляем
+                    conn.update(spreadsheet=sheet_url, data=updated_df)
+            except:
+                pass # Если таблицы нет, просто идем дальше
             
-            st.success("✅ Parabéns! / ¡Felicidades! / Success!")
+            # 3. Уведомление в Telegram
+            notify_telegram(lead_row)
+            
+            st.success("✅ Success! / Sucesso!")
             st.balloons()
         else:
             st.error("Email & Workana Link are required!")
